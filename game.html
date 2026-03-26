@@ -1,0 +1,1000 @@
+<!DOCTYPE html>
+<html>
+<head>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Imposter</title>
+
+<style>
+
+body{
+margin:0;
+font-family:system-ui;
+min-height:100vh;
+display:flex;
+justify-content:center;
+background:linear-gradient(135deg,#6d28d9,#9333ea,#ec4899);
+color:white;
+overflow-y:auto;
+padding:20px 0;
+}
+
+.container{
+width:90%;
+max-width:520px;
+margin:auto;
+}
+
+.card{
+background:rgba(255,255,255,0.12);
+padding:34px;
+border-radius:28px;
+backdrop-filter:blur(18px);
+box-shadow:0 20px 60px rgba(0,0,0,0.35);
+display:flex;
+flex-direction:column;
+gap:20px;
+text-align:center;
+}
+
+/* players */
+
+#players{
+max-height:120px;
+overflow-y:auto;
+display:flex;
+flex-direction:column;
+gap:8px;
+margin-bottom:10px;
+}
+
+.player{
+background:rgba(255,255,255,0.2);
+padding:8px 12px;
+border-radius:10px;
+margin-top:6px;
+display:flex;
+justify-content:space-between;
+align-items:center;
+}
+
+/* delete button */
+
+.deleteBtn{
+background:none;
+border:none;
+color:white;
+font-size:16px;
+cursor:pointer;
+opacity:0.7;
+padding:0;
+width:auto;
+}
+
+.deleteBtn:hover{
+opacity:1;
+transform:scale(1.2);
+}
+
+/* inputs */
+
+input{
+width:100%;
+padding:12px;
+border:none;
+border-radius:12px;
+}
+
+/* buttons */
+
+button{
+width:100%;
+padding:14px;
+border:none;
+border-radius:14px;
+background:linear-gradient(135deg,#22c55e,#16a34a);
+color:white;
+font-weight:bold;
+font-size:16px;
+cursor:pointer;
+transition:.2s;
+}
+
+button:hover{
+transform:scale(1.03);
+box-shadow:0 8px 20px rgba(0,0,0,0.25);
+}
+
+/* category chips */
+
+.categoryGrid{
+display:grid;
+grid-template-columns:1fr 1fr;
+gap:10px;
+}
+
+.categoryChip{
+padding:10px;
+border-radius:14px;
+background:rgba(255,255,255,0.15);
+cursor:pointer;
+transition:.2s;
+font-size:14px;
+}
+
+.categoryChip:hover{
+background:rgba(255,255,255,0.3);
+}
+
+.categoryChip input{
+margin-right:6px;
+}
+
+/* flip card */
+
+.flip-container{
+perspective:1000px;
+width:100%;
+height:170px;
+margin-bottom:18px;
+}
+
+.flip-card{
+width:100%;
+height:100%;
+position:relative;
+transform-style:preserve-3d;
+transition:transform .6s;
+}
+
+.flip-card.flipped{
+transform:rotateY(180deg);
+}
+
+.side{
+position:absolute;
+inset:0;
+display:flex;
+align-items:center;
+justify-content:center;
+border-radius:20px;
+font-size:22px;
+font-weight:bold;
+padding:15px;
+backface-visibility:hidden;
+text-align:center;
+}
+
+.front{
+background:rgba(0,0,0,0.35);
+}
+
+.back{
+background:#111827;
+transform:rotateY(180deg);
+white-space:pre-line;
+}
+
+/* timer */
+
+.timer{
+font-size:42px;
+font-weight:bold;
+}
+
+.voteBtn{
+background:linear-gradient(135deg,#ef4444,#dc2626);
+margin-top:14px;
+padding:16px;
+border-radius:16px;
+font-size:16px;
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<div id="setup" class="card">
+
+<h1>🎭 Imposter</h1>
+
+<input id="playerInput" placeholder="Enter player name">
+<button onclick="addPlayer()">Add Player</button>
+
+<div id="players"></div>
+
+<h3>Choose Categories</h3>
+
+<div id="categorySelect" class="categoryGrid">
+
+<label class="categoryChip">
+<input type="checkbox" value="animals"> 🐾 Animals
+</label>
+
+<label class="categoryChip">
+<input type="checkbox" value="movies"> 🎬 Movies
+</label>
+
+<label class="categoryChip">
+<input type="checkbox" value="food"> 🍔 Food
+</label>
+
+<label class="categoryChip">
+<input type="checkbox" value="games"> 🎮 Games
+</label>
+
+<label class="categoryChip">
+<input type="checkbox" value="daily_items"> 🎓Daily Items
+</label>
+
+
+<label class="categoryChip">
+<input type="checkbox" value="adults"> 😏 Adult
+</label>
+
+</div>
+
+<label>
+<input type="checkbox" id="mrwhiteToggle"> Enable Mr White
+</label>
+
+<input id="timeInput" type="number" value="90">
+
+<button onclick="startGame()">Start Game</button>
+
+</div>
+
+
+<div id="roleScreen" class="card" style="display:none">
+
+<h2 id="turnText"></h2>
+
+<div class="flip-container">
+
+<div class="flip-card" id="flipCard" onclick="flipCard()">
+
+<div class="side front">
+Tap card to reveal role
+</div>
+
+<div class="side back" id="roleText"></div>
+
+</div>
+
+</div>
+
+<button onclick="nextPlayer()">Done</button>
+
+</div>
+
+
+<div id="gameScreen" class="card" style="display:none">
+
+<h2>Discuss</h2>
+
+<div id="timer" class="timer"></div>
+
+<h3>Vote someone out</h3>
+
+<div id="voteButtons"></div>
+
+</div>
+
+</div>
+
+<script>
+
+/* WORD DATABASE */
+
+const categories={
+
+animals:[
+
+{word:"Lion",hints:["Royal","Pride","Golden mane","Savannah ruler","Big roar"]},
+{word:"Tiger",hints:["Stealth","Jungle shadow","Stripes","Silent hunter","Orange predator"]},
+{word:"Elephant",hints:["Memory","Heavy steps","Tusks","Giant herbivore","Trunk"]},
+{word:"Penguin",hints:["Tuxedo","Waddle","Antarctica","Sliding","Black and white"]},
+{word:"Giraffe",hints:["Towering","Long reach","Spots","Acacia eater","Tall walker"]},
+
+{word:"Kangaroo",hints:["Pouch","Jumping","Australia","Boxing","Powerful legs"]},
+{word:"Panda",hints:["Bamboo","Black white","Lazy eater","China","Gentle giant"]},
+{word:"Crocodile",hints:["River ambush","Ancient reptile","Deadly jaws","Swamp predator","Cold blood"]},
+{word:"Dolphin",hints:["Echo","Ocean intelligence","Playful swimmer","Clicks","Friendly sea"]},
+{word:"Owl",hints:["Night hunter","Wise symbol","Silent wings","Big eyes","Dark skies"]},
+
+{word:"Peacock",hints:["Feather fan","Show off","Royal bird","Bright colors","Dance display"]},
+{word:"Camel",hints:["Desert travel","Humps","Endurance","Sand walker","Dry lands"]},
+{word:"Shark",hints:["Ocean predator","Silent hunter","Sharp teeth","Deep water","Fins"]},
+{word:"Snake",hints:["Slither","Venom","No legs","Shed skin","Cold blood"]},
+{word:"Rabbit",hints:["Burrow","Fast hopper","Soft fur","Carrots","Timid runner"]},
+
+{word:"Horse",hints:["Gallop","Stable","Riding","Strong runner","Hooves"]},
+{word:"Monkey",hints:["Branches","Playful","Bananas","Swinging","Curious"]},
+{word:"Zebra",hints:["Black white","Striped runner","Savannah herd","Patterns","Horse relative"]},
+{word:"Wolf",hints:["Howl","Pack","Wild hunter","Moon symbol","Grey predator"]},
+{word:"Bear",hints:["Hibernate","Huge paws","Forest giant","Honey lover","Winter sleep"]},
+
+{word:"Fox",hints:["Cunning","Orange fur","Night hunter","Trickster","Bushy tail"]},
+{word:"Deer",hints:["Forest runner","Antlers","Graceful","Quiet steps","Herd animal"]},
+{word:"Hyena",hints:["Laugh","Scavenger","Night hunter","Pack predator","Africa"]},
+{word:"Koala",hints:["Sleepy","Tree hugger","Australia","Slow eater","Grey fur"]},
+{word:"Otter",hints:["River play","Sliding","Water acrobat","Cute swimmer","Shell cracker"]},
+
+{word:"Seal",hints:["Ocean mammal","Flippers","Clumsy land","Arctic waters","Barking"]},
+{word:"Walrus",hints:["Tusks","Arctic giant","Whiskers","Ice floes","Heavy swimmer"]},
+{word:"Bat",hints:["Night flight","Echo radar","Cave sleeper","Hanging upside","Dark wings"]},
+{word:"Flamingo",hints:["Pink bird","One leg","Salt lakes","Tall bird","Elegant stance"]},
+{word:"Chameleon",hints:["Color change","Slow hunter","Sticky tongue","Tree reptile","Blend in"]},
+
+{word:"Hedgehog",hints:["Tiny spikes","Night wanderer","Rolled ball","Garden visitor","Small snout"]},
+{word:"Sloth",hints:["Slow life","Tree sleeper","Lazy climb","Hanging","Jungle nap"]},
+{word:"Buffalo",hints:["Heavy herd","Strong horns","Savannah runner","Massive","Dust clouds"]},
+{word:"Moose",hints:["Huge antlers","Forest giant","Northern woods","Long legs","Cold lands"]},
+{word:"Leopard",hints:["Tree hunter","Spotted coat","Silent stalker","Fast climber","Stealth"]},
+
+{word:"Jaguar",hints:["Rainforest cat","Power bite","Spotted predator","Strong swimmer","Jungle king"]},
+{word:"Gorilla",hints:["Chest beat","Silverback","Forest strength","Big arms","Gentle giant"]},
+{word:"Skunk",hints:["Warning smell","Black white","Night defense","Striped","Small but scary"]},
+{word:"Platypus",hints:["Weird mammal","Duck bill","River swimmer","Australia","Egg layer"]},
+{word:"Armadillo",hints:["Armor shell","Rolling ball","Burrow digger","Texas","Hard back"]},
+
+{word:"Raccoon",hints:["Night thief","Mask face","Trash raider","Clever paws","Urban animal"]},
+{word:"Lemur",hints:["Madagascar","Striped tail","Jumping primate","Island life","Big eyes"]},
+{word:"Meerkat",hints:["Lookout","Standing guard","Desert group","Burrow life","Alert"]},
+{word:"Weasel",hints:["Sneaky","Long body","Quick hunter","Small predator","Fast"]},
+{word:"Panther",hints:["Shadow cat","Silent stalker","Black coat","Night predator","Stealth"]},
+
+{word:"Yak",hints:["Mountain hair","Cold climate","Heavy horns","Tibet","Woolly giant"]},
+{word:"Antelope",hints:["Savannah runner","Fast escape","Graceful horns","Light steps","Wild plains"]},
+{word:"Porcupine",hints:["Sharp defense","Quills","Forest rodent","Spiky","Slow walker"]},
+{word:"Vulture",hints:["Sky scavenger","Circling","Bald head","Dead eater","Desert bird"]},
+{word:"Orangutan",hints:["Red fur","Tree thinker","Long arms","Rainforest ape","Solitary"]}
+
+],
+
+movies:[
+
+{word:"Sholay",hints:["Two friends","Village revenge","Gabbar","Classic western","Dacoits"]},
+
+{word:"3 Idiots",hints:["Engineering life","All is well","College pressure","Friendship trio","Rancho"]},
+
+{word:"Dangal",hints:["Wrestling","Strict father","Haryana","Female champions","Training"]},
+
+{word:"Kabhi Khushi Kabhie Gham",hints:["Rich family","Big emotions","London","Family drama","Rahul"]},
+
+{word:"Dilwale Dulhania Le Jayenge",hints:["Train scene","Europe trip","Raj","Punjab fields","Classic romance"]},
+
+{word:"Lagaan",hints:["Cricket match","British rule","Village challenge","Taxes","Underdogs"]},
+
+{word:"PK",hints:["Alien visitor","Question religion","Strange language","Radio helmet","Curious outsider"]},
+
+{word:"Baahubali",hints:["Epic kingdom","Warrior prince","Waterfall climb","Massive battle","Mahishmati"]},
+
+{word:"Zindagi Na Milegi Dobara",hints:["Spain trip","Three friends","Adventure","Bull run","Self discovery"]},
+
+{word:"Andaz Apna Apna",hints:["Comedy chaos","Two fools","Crime boss","Cult comedy","Amar Prem"]},
+
+{word:"Koi Mil Gaya",hints:["Alien friend","Childlike hero","Spaceship","Superpowers","Jadoo"]},
+
+{word:"Don",hints:["Crime boss","Underworld","Double identity","Stylish villain","Chase"]},
+
+{word:"Swades",hints:["NASA","Village return","Electricity project","Patriotism","Homecoming"]},
+
+{word:"My Name is Khan",hints:["Autism","Journey","America","Identity","Message"]},
+
+{word:"Gully Boy",hints:["Street rap","Mumbai slums","Dreams","Hip hop","Apna time"]},
+
+{word:"Chak De India",hints:["Hockey","Coach redemption","Women's team","National pride","Discipline"]},
+
+{word:"Kal Ho Naa Ho",hints:["Life lesson","Terminal illness","New York","Emotional love","Aman"]},
+
+{word:"Munna Bhai MBBS",hints:["Fake doctor","Gangster heart","Medical college","Kindness","Circuit"]},
+
+{word:"Drishyam",hints:["Perfect crime","Family protection","Police chase","Alibi","Smart father"]},
+
+{word:"Barfi",hints:["Silent love","Darjeeling","Innocent hero","Quirky romance","Disability"]},
+
+{word:"Bajrangi Bhaijaan",hints:["Lost child","Pakistan journey","Kind hero","Cross border","Humanity"]},
+
+{word:"Ra.One",hints:["Video game","Digital villain","Superhero suit","Technology","Virtual world"]},
+
+{word:"Taare Zameen Par",hints:["Dyslexia","Art teacher","Child struggles","Understanding","School life"]},
+
+{word:"Queen",hints:["Solo trip","Self discovery","Paris","Broken wedding","Independence"]},
+
+{word:"Om Shanti Om",hints:["Rebirth","Film industry","Retro glamour","Ghost revenge","Bollywood tribute"]},
+
+{word:"Kabir Singh",hints:["Angry lover","Medical college","Toxic romance","Obsession","Rebellion"]},
+
+{word:"Rockstar",hints:["Musician","Heartbreak","Fame","Passion","Jordan"]},
+
+{word:"War",hints:["Spies","Action chase","Mentor betrayal","High tech","Stylish fights"]},
+
+{word:"Padmaavat",hints:["Royal pride","Historic queen","Fort siege","Honor","Rajasthan"]},
+
+{word:"Kesari",hints:["Historic battle","Bravery","Soldiers","Sacrifice","Turban warrior"]}
+
+],
+
+food:[
+
+{word:"Pizza",hints:["Delivery box","Cheesy triangle","Late night snack","Wood oven","Party food"]},
+
+{word:"Burger",hints:["Stacked layers","Fast food","Sesame bun","Grill smell","Drive thru"]},
+
+{word:"Pasta",hints:["Italian comfort","Boiling pot","Saucy noodles","Fork twirl","Carbs"]},
+
+{word:"Sushi",hints:["Chopsticks","Wasabi","Rice roll","Raw option","Neat slices"]},
+
+{word:"Ice Cream",hints:["Cold dessert","Melting scoop","Cone","Sweet chill","Summer treat"]},
+
+{word:"Fries",hints:["Golden sticks","Ketchup friend","Fast food side","Crispy potato","Salted snack"]},
+
+{word:"Taco",hints:["Crunchy shell","Mexican street","Folded filling","Messy bite","Hand food"]},
+
+{word:"Pancakes",hints:["Breakfast stack","Syrup","Flat circles","Morning sweet","Pan flip"]},
+
+{word:"Chocolate",hints:["Cocoa","Sweet block","Dessert base","Candy aisle","Dark option"]},
+
+{word:"Donut",hints:["Round hole","Bakery treat","Sugar glaze","Coffee partner","Fried dough"]},
+
+{word:"Hot Dog",hints:["Stadium food","Long bun","Mustard drizzle","Street cart","Game day"]},
+
+{word:"Steak",hints:["Medium rare","Grill marks","Juicy cut","Knife meal","Dinner plate"]},
+
+{word:"Ramen",hints:["Steaming bowl","Noodle soup","Chopsticks","Comfort broth","Late night bowl"]},
+
+{word:"Salad",hints:["Fresh bowl","Healthy option","Leaf mix","Light dressing","Green dish"]},
+
+{word:"Cake",hints:["Birthday","Candles","Layered dessert","Celebration slice","Sweet frosting"]},
+
+{word:"Popcorn",hints:["Movie snack","Buttery smell","Crunchy kernels","Cinema bucket","Light bites"]},
+
+{word:"Sandwich",hints:["Bread layers","Lunchbox","Stacked filling","Quick meal","Two slices"]},
+
+{word:"Omelette",hints:["Egg dish","Breakfast pan","Folded","Morning meal","Simple protein"]},
+
+{word:"Nachos",hints:["Cheese drip","Crunchy chips","Party snack","Loaded plate","Sharing food"]},
+
+{word:"Burrito",hints:["Wrapped meal","Foil roll","Heavy filling","Mexican staple","Handheld"]},
+
+{word:"Lasagna",hints:["Layered pasta","Oven baked","Cheese sheets","Family dinner","Italian tray"]},
+
+{word:"Croissant",hints:["Flaky layers","Buttery pastry","French bakery","Morning coffee","Golden crescent"]},
+
+{word:"Dumplings",hints:["Steamed pockets","Asian comfort","Filling inside","Small bites","Chopsticks"]},
+
+{word:"Pudding",hints:["Soft dessert","Creamy cup","Sweet spoon","Chilled treat","Custard vibe"]},
+
+{word:"Falafel",hints:["Middle eastern","Chickpeas","Street wrap","Fried balls","Herb flavor"]},
+
+{word:"Paella",hints:["Seafood rice","Spanish pan","Saffron color","Large skillet","Shared meal"]},
+
+{word:"Kimchi",hints:["Fermented","Korean side","Spicy cabbage","Strong smell","Tangy bite"]},
+
+{word:"Bagel",hints:["Round bread","Breakfast sandwich","Toasted ring","Cream cheese","NY style"]},
+
+{word:"Samosa",hints:["Crispy triangle","Spiced filling","Street snack","Fried pastry","Tea partner"]},
+
+{word:"Biryani",hints:["Layered rice","Aromatic","Celebration meal","Spiced pot","Slow cooked"]},
+
+{word:"Mac and Cheese",hints:["Cheesy comfort","Yellow pasta","Kids favorite","Creamy bowl","Warm dish"]},
+
+{word:"Gelato",hints:["Italian dessert","Smooth scoop","Less air","Fancy ice cream","Cold treat"]},
+
+{word:"Waffles",hints:["Grid pattern","Breakfast plate","Syrup pockets","Golden squares","Brunch item"]},
+
+{word:"Spring Rolls",hints:["Crunchy wrap","Asian snack","Vegetable filling","Dip sauce","Finger food"]},
+
+{word:"Churros",hints:["Sugar sticks","Spanish snack","Cinnamon","Fair food","Fried dough"]},
+
+{word:"Risotto",hints:["Creamy rice","Italian dish","Slow stirring","Rich bowl","Fancy dinner"]},
+
+{word:"Tiramisu",hints:["Coffee dessert","Layered sweet","Italian classic","Soft cake","Cream layers"]},
+
+{word:"Curry",hints:["Spicy gravy","Rich sauce","Rice partner","Slow simmer","Comfort meal"]},
+
+{word:"Kebab",hints:["Skewers","Grilled meat","Street smoke","Middle eastern","Char flavor"]},
+
+{word:"Fried Rice",hints:["Wok toss","Leftover magic","Soy flavor","Quick stir","Asian comfort"]}
+
+],
+
+games:[
+
+{word:"Cricket",hints:["National obsession","Bat swing","Stadium roar","White ball","Sixer"]},
+
+{word:"Football",hints:["Goal net","90 minutes","Green field","Crowd chants","Penalty kick"]},
+
+{word:"Badminton",hints:["Feather shuttle","Indoor court","Quick reflex","Net smash","Racket"]},
+
+{word:"Chess",hints:["Checkmate","Strategy board","64 squares","King danger","Mind game"]},
+
+{word:"Ludo",hints:["Dice roll","Family board","Four colors","Home stretch","Childhood game"]},
+
+{word:"Carrom",hints:["Finger flick","Wooden board","Striker","Pocket corners","Powder"]},
+
+{word:"PUBG",hints:["Battle royale","Parachute drop","Last survivor","Looting","Chicken dinner"]},
+
+{word:"BGMI",hints:["Mobile battle","Drop zone","Squad voice","Survival map","Winner winner"]},
+
+{word:"Free Fire",hints:["Quick battle","Island survival","Mobile shooter","Loot crates","Fast rounds"]},
+
+{word:"Subway Surfers",hints:["Endless run","Train tracks","Coins","Chasing guard","Skateboard"]},
+
+{word:"Temple Run",hints:["Endless escape","Jungle path","Running idol","Turning corners","Monster chase"]},
+
+{word:"Candy Crush",hints:["Match colors","Sweet puzzle","Level grind","Mobile addiction","Crushing combos"]},
+
+{word:"Clash of Clans",hints:["Village builder","Raids","Clan wars","Base defense","Troops"]},
+
+{word:"Clash Royale",hints:["Card battles","Arena towers","Real-time duel","King tower","Strategy deck"]},
+
+{word:"Among Us",hints:["Crewmates","Space tasks","Hidden traitor","Emergency meeting","Suspicion"]},
+
+{word:"Call of Duty",hints:["War zones","Multiplayer shooting","Kill streak","Military action","FPS"]},
+
+{word:"GTA",hints:["Open world crime","City chaos","Fast cars","Missions","Wanted stars"]},
+
+{word:"Minecraft",hints:["Block world","Creative building","Mining","Survival crafting","Pixel world"]},
+
+{word:"FIFA",hints:["Football simulator","Ultimate team","Controller passes","Real clubs","Goal celebrations"]},
+
+{word:"Need for Speed",hints:["Street racing","Police chase","Nitro boost","Fast cars","Night roads"]},
+
+{word:"Kabaddi",hints:["Breath hold","Raid","Circle court","Touch and run","Team tackle"]},
+
+{word:"Kho Kho",hints:["Tag chase","Indian sport","Quick turns","Bench runners","Fast tagging"]},
+
+{word:"Hide and Seek",hints:["Counting","Childhood","Finding friends","Hiding spots","Seeker"]},
+
+{word:"Snake and Ladder",hints:["Dice board","Ups and downs","Lucky climb","Classic board","Childhood"]},
+
+{word:"Tic Tac Toe",hints:["Three in row","Simple grid","X vs O","Quick match","Draw often"]},
+
+{word:"Pokemon Go",hints:["Augmented reality","Monster capture","Walking game","Gyms","Mobile adventure"]},
+
+{word:"Fortnite",hints:["Battle royale","Building fights","Cartoon style","Storm circle","Victory royale"]},
+
+{word:"Valorant",hints:["Agents","Tactical shooter","Spike plant","Team strategy","Headshots"]},
+
+{word:"Counter Strike",hints:["Bomb defuse","Classic shooter","Terrorists vs CT","LAN matches","Headshot"]},
+
+{word:"Mario",hints:["Red cap","Mushroom world","Jumping plumber","Coins","Princess rescue"]}
+
+],
+
+daily_items:[
+
+{word:"Mirror",hints:["Reflection","Morning routine","Glass surface","Self check","Wall piece"]},
+
+{word:"Pillow",hints:["Dreams","Bed comfort","Head rest","Soft square","Night companion"]},
+
+{word:"Blanket",hints:["Warmth","Winter nights","Soft cover","Bed layer","Cold weather"]},
+
+{word:"Toothbrush",hints:["Morning habit","Bathroom tool","Daily cleaning","Small bristles","Sink item"]},
+
+{word:"Toothpaste",hints:["Mint taste","Morning squeeze","Foam","Tube","Bathroom shelf"]},
+
+{word:"Comb",hints:["Hair fixing","Morning routine","Small teeth","Pocket item","Styling"]},
+
+{word:"Hair Dryer",hints:["Hot air","Bathroom noise","Wet hair","Electric tool","Quick dry"]},
+
+{word:"Soap",hints:["Foam","Bathroom essential","Clean hands","Slippery","Daily wash"]},
+
+{word:"Shampoo",hints:["Hair wash","Foamy bottle","Bathroom shelf","Fresh smell","Shower item"]},
+
+{word:"Towel",hints:["After shower","Drying","Soft cloth","Bathroom hook","Water soak"]},
+
+{word:"Bucket",hints:["Water holder","Bathroom corner","Plastic container","Carry water","Cleaning"]},
+
+{word:"Mug",hints:["Water scoop","Bathroom helper","Small handle","Plastic cup","Daily wash"]},
+
+{word:"Chair",hints:["Sitting","Four legs","Furniture","Rest","Dining"]},
+
+{word:"Table",hints:["Flat surface","Study spot","Dining place","Furniture piece","Support"]},
+
+{word:"Bed",hints:["Sleeping","Night rest","Mattress","Bedroom","Dream place"]},
+
+{word:"Fan",hints:["Cooling air","Ceiling spin","Summer relief","Electric motor","Hot weather"]},
+
+{word:"Light Bulb",hints:["Bright idea","Electric glow","Ceiling light","Glass lamp","Night light"]},
+
+{word:"Switch",hints:["Click","Electric control","Wall button","On off","Power"]},
+
+{word:"Clock",hints:["Ticking","Wall watcher","Time reminder","Round dial","Daily schedule"]},
+
+{word:"Alarm Clock",hints:["Morning enemy","Wake up","Loud sound","Early hours","Bedside"]},
+
+{word:"Phone Charger",hints:["Battery life","Cable","Plug point","Daily charging","Power wire"]},
+
+{word:"Mobile Phone",hints:["Notifications","Pocket device","Touchscreen","Calls","Daily addiction"]},
+
+{word:"TV Remote",hints:["Channel control","Couch partner","Buttons","Living room","Battery"]},
+
+{word:"Television",hints:["Screen","Living room","Entertainment","News","Shows"]},
+
+{word:"Laptop",hints:["Keyboard","Portable computer","Study tool","Charging cable","Work device"]},
+
+{word:"Notebook",hints:["Blank pages","Writing","School bag","Notes","Paper"]},
+
+{word:"Pen",hints:["Ink","Writing tool","Pocket item","Signature","Stationery"]},
+
+{word:"Pencil",hints:["Graphite","Erasable","School tool","Sharpening","Drawing"]},
+
+{word:"Eraser",hints:["Mistake fixer","Rub marks","Small block","School desk","Correction"]},
+
+{word:"Sharpener",hints:["Wood shavings","School tool","Tiny box","Pencil tip","Stationery"]},
+
+{word:"Scissors",hints:["Cutting","Two blades","Craft tool","Paper cuts","Desk item"]},
+
+{word:"Tape",hints:["Sticky strip","Wrapping","Fixing","Transparent roll","Desk drawer"]},
+
+{word:"Glue",hints:["Sticky liquid","School project","Bonding","Craft work","Fix broken"]},
+
+{word:"Bottle",hints:["Drink holder","Plastic container","School bag","Water refill","Daily carry"]},
+
+{word:"Cup",hints:["Hot drinks","Handle","Tea time","Ceramic","Small drink"]},
+
+{word:"Plate",hints:["Meal base","Dining table","Food holder","Flat dish","Lunch"]},
+
+{word:"Spoon",hints:["Scooping","Kitchen utensil","Soup tool","Metal shine","Eating"]},
+
+{word:"Fork",hints:["Prongs","Western eating","Food stab","Table setting","Metal utensil"]},
+
+{word:"Knife",hints:["Sharp edge","Cut food","Kitchen tool","Blade","Cooking"]},
+
+{word:"Trash Bin",hints:["Waste","Corner container","Garbage","Cleaning","Lid"]}
+
+],
+
+
+adults:[
+
+{word:"Kiss",hints:["First move","Romantic tension","Lip contact","Movie climax","Date moment"]},
+
+{word:"Makeout",hints:["Long kiss","Backseat energy","No talking","Heat rising","Intense moment"]},
+
+{word:"Hickey",hints:["Neck evidence","Jealous questions","Purple mark","Too much passion","Cover with hoodie"]},
+
+{word:"Flirting",hints:["Playful signals","Eye contact game","Subtle compliments","Testing chemistry","Charm attempt"]},
+
+{word:"Dirty Talk",hints:["Whispered words","Bedroom confidence","Teasing phrases","Spicy conversation","Private talk"]},
+
+{word:"Late Night Text",hints:["After midnight","Can't sleep","Phone glow","Flirty messages","Private chat"]},
+
+{word:"Situationship",hints:["Not official","Mixed signals","Modern romance","Confusing status","No label"]},
+
+{word:"Friends with Benefits",hints:["No strings","Casual rules","Not dating","Hidden agreement","Complicated"]},
+
+{word:"One Night Stand",hints:["No tomorrow","Short story","After party","Temporary connection","Single night"]},
+
+{word:"Hookup",hints:["No commitment","Quick connection","Casual moment","Party aftermath","Short encounter"]},
+
+{word:"Walk of Shame",hints:["Morning regret","Same clothes","Early sunlight","Sneaky exit","Embarrassing walk"]},
+
+{word:"Secret Affair",hints:["Hidden romance","Forbidden connection","Sneaky meetings","Private drama","No one knows"]},
+
+{word:"Pickup Line",hints:["Cheesy opener","Trying luck","Confidence test","Flirty joke","Breaking the ice"]},
+
+{word:"Bedroom Eyes",hints:["Intense stare","Flirty look","Silent signal","Eye contact","Romantic tension"]},
+
+{word:"Lap Dance",hints:["Club scene","Close movement","Music rhythm","Private performance","VIP vibe"]},
+
+{word:"Striptease",hints:["Slow reveal","Stage lights","Teasing dance","Audience watching","Performance"]},
+
+{word:"Pole Dance",hints:["Club performance","Athletic spin","Vertical stage","Strong grip","Dance style"]},
+
+{word:"Love Bite",hints:["Neck mark","Hidden evidence","Passion sign","Too intense","Jealous jokes"]},
+
+{word:"Blind Date",hints:["Unknown person","Awkward dinner","Friend setup","First impression","Mystery meet"]},
+
+{word:"Breakup Text",hints:["Short message","Bad news","Phone notification","Cold ending","Relationship over"]},
+
+{word:"Ghosting",hints:["Sudden silence","Unread messages","Vanishing act","No explanation","Modern dating"]},
+
+{word:"Thirst Trap",hints:["Attention post","Instagram energy","Likes fishing","Confident photo","Online flirting"]},
+
+{word:"Foreplay",hints:["Before the main event","Building heat slowly","Hands exploring","Teasing on purpose","Takes time"]},
+
+{word:"Tease",hints:["Almost but not yet","Dragging it out","Making them want more","Slow torture","Control game"]},
+
+{word:"Turn On",hints:["Instant reaction","Something they do","Changes the mood fast","Hard to hide","Energy shift"]},
+
+{word:"Tension",hints:["You can feel it","Not acting on it… yet","Heavy eye contact","Something’s building","About to snap"]},
+
+{word:"Chemistry",hints:["Natural spark","Can’t fake it","Feels easy but intense","Pulling closer","Magnetic vibe"]},
+
+{word:"Heat",hints:["Things getting intense","Body reacting","Close proximity","Hard to ignore","Rising energy"]},
+
+{word:"Craving",hints:["Wanting them badly","Can’t focus","Always on your mind","Needing more","Strong urge"]},
+
+{word:"Tempting",hints:["Hard to resist","Looks too good","Pulling you in","Dangerous vibe","Testing control"]},
+
+{word:"Dominant",hints:["Takes control","Leads the moment","Confident energy","Knows what they want","Power move"]},
+
+{word:"Submissive",hints:["Gives in easily","Follows lead","Trusts control","Soft but intense","Lets go"]},
+
+{word:"Rough",hints:["Not gentle","More intensity","Things escalate fast","Not soft anymore","Wild energy"]},
+
+{word:"Soft",hints:["Slow and gentle","Taking time","More emotional","Light touch","Tender vibe"]},
+
+{word:"Moaning",hints:["Hard to stay quiet","Natural reaction","Gives it away","Sound of pleasure","Can’t hide it"]},
+
+{word:"Grinding",hints:["Close contact","Moving together","Club or private","Rhythm involved","Too close"]},
+
+{word:"Whisper",hints:["Said very close","Right in your ear","Sends chills","Private words","Soft but powerful"]},
+
+{word:"Eye Contact",hints:["Holding the stare","Says everything","No words needed","Intense moment","Hard to break"]},
+
+{word:"Neck Kiss",hints:["Sensitive spot","Instant reaction","Slow and teasing","Shivers","Very effective"]},
+
+{word:"Pinned",hints:["Against the wall","No escape","Close bodies","Control taken","Tension peak"]},
+
+{word:"Breathing Heavy",hints:["Out of control","Close faces","Things escalated","Hard to calm down","Heated moment"]},
+
+{word:"Afterglow",hints:["Calm after intensity","Soft smiles","Lying close","Quiet moment","Everything slowed"]},
+
+{word:"Sneaky Touch",hints:["Not obvious","Under the table","Hidden contact","Secret move","Risky but exciting"]},
+
+{word:"Heat of the Moment",hints:["Not planned","Things just happened","Lost control","Impulse decision","No thinking"]},
+
+{word:"Addictive",hints:["Keep going back","Hard to stop","Feels too good","No self-control","Hooked"]},
+
+{word:"Weak Spot",hints:["One specific place","Gets instant reaction","They know it","Always works","Can’t resist"]}
+
+]
+
+};
+
+let players=JSON.parse(localStorage.getItem("players")||"[]");
+let roles=[];
+let word="";
+let hint="";
+let currentPlayer=0;
+let alivePlayers=[];
+let timerInterval;
+
+/* player list */
+
+function renderPlayers(){
+
+let box=document.getElementById("players");
+box.innerHTML="";
+
+players.forEach((p,index)=>{
+
+let div=document.createElement("div");
+div.className="player";
+
+div.innerHTML=`
+<span>${p}</span>
+<button class="deleteBtn" onclick="deletePlayer(${index})">❌</button>
+`;
+
+box.appendChild(div);
+
+});
+
+}
+
+renderPlayers();
+
+function addPlayer(){
+
+let input=document.getElementById("playerInput");
+
+if(!input.value) return;
+
+players.push(input.value);
+
+localStorage.setItem("players",JSON.stringify(players));
+
+input.value="";
+
+renderPlayers();
+
+}
+
+/* DELETE PLAYER */
+
+function deletePlayer(index){
+
+players.splice(index,1);
+
+localStorage.setItem("players",JSON.stringify(players));
+
+renderPlayers();
+
+}
+
+/* start game */
+
+function startGame(){
+
+if(players.length<3){
+alert("Need at least 3 players");
+return;
+}
+
+alivePlayers=[...players];
+
+let selected=[...document.querySelectorAll("#categorySelect input:checked")]
+.map(cb=>cb.value);
+
+if(selected.length===0){
+alert("Select at least one category");
+return;
+}
+
+let pool=[];
+
+selected.forEach(cat=>{
+pool=pool.concat(categories[cat]);
+});
+
+let pick=pool[Math.floor(Math.random()*pool.length)];
+
+word = pick.word;
+
+let hintList = pick.hints;
+hint = hintList[Math.floor(Math.random()*hintList.length)];
+
+roles=new Array(players.length).fill("civilian");
+
+let imposter=Math.floor(Math.random()*players.length);
+roles[imposter]="imposter";
+
+if(document.getElementById("mrwhiteToggle").checked){
+
+let mrwhite;
+
+do{
+mrwhite=Math.floor(Math.random()*players.length);
+}
+while(mrwhite===imposter);
+
+roles[mrwhite]="mrwhite";
+
+}
+
+currentPlayer=0;
+
+document.getElementById("setup").style.display="none";
+document.getElementById("roleScreen").style.display="block";
+
+showPlayer();
+
+}
+
+function showPlayer(){
+
+document.getElementById("turnText").innerText="Pass phone to "+players[currentPlayer];
+
+let role=roles[currentPlayer];
+
+let msg="";
+
+if(role==="civilian") msg=word;
+if(role==="imposter") msg="IMPOSTER\nHint: "+hint;
+if(role==="mrwhite") msg="MR WHITE\nGuess the word";
+
+document.getElementById("roleText").innerText=msg;
+
+document.getElementById("flipCard").classList.remove("flipped");
+
+}
+
+function flipCard(){
+document.getElementById("flipCard").classList.toggle("flipped");
+}
+
+function nextPlayer(){
+
+currentPlayer++;
+
+if(currentPlayer>=players.length){
+startRound();
+return;
+}
+
+showPlayer();
+
+}
+
+function startRound(){
+
+document.getElementById("roleScreen").style.display="none";
+document.getElementById("gameScreen").style.display="block";
+
+createVoteButtons();
+
+let time=parseInt(document.getElementById("timeInput").value);
+
+document.getElementById("timer").innerText=time;
+
+timerInterval=setInterval(()=>{
+
+time--;
+
+document.getElementById("timer").innerText=time;
+
+if(time<=0){
+clearInterval(timerInterval);
+}
+
+},1000);
+
+}
+
+function createVoteButtons(){
+
+let box=document.getElementById("voteButtons");
+box.innerHTML="";
+
+alivePlayers.forEach(name=>{
+
+let btn=document.createElement("button");
+btn.className="voteBtn";
+btn.innerText=name;
+
+btn.onclick=()=>votePlayer(name);
+
+box.appendChild(btn);
+
+});
+
+}
+
+function votePlayer(name){
+
+let index=players.indexOf(name);
+let role=roles[index];
+
+alivePlayers=alivePlayers.filter(p=>p!==name);
+
+let reveal="";
+
+if(role==="imposter") reveal="IMPOSTER";
+else if(role==="mrwhite") reveal="MR WHITE";
+else reveal="CIVILIAN";
+
+alert(name+" was voted out.\nRole: "+reveal);
+
+if(role==="imposter"){
+clearInterval(timerInterval);
+alert("Civilians win!\n\nWord was: " + word);
+location.reload();
+return;
+}
+
+if(role==="mrwhite"){
+
+let guess=prompt("Mr White can guess the word:");
+
+if(guess && guess.toLowerCase()===word.toLowerCase()){
+alert("Correct guess! Mr White wins!");
+location.reload();
+return;
+}
+
+}
+
+if(alivePlayers.length<=2){
+alert("Imposter wins!");
+location.reload();
+return;
+}
+
+createVoteButtons();
+
+}
+
+</script>
+
+</body>
+</html>
